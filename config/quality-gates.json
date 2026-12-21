@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quality Gates Configuration",
+  "description": "Definitions and auto-fix rules for all quality gates in the harness",
+  "version": "1.0.0",
+  "last_updated": "2026-07-20",
+  "universal_gates": {
+    "U1": {
+      "name": "Source Coverage",
+      "description": "At least 3 sources cited, including 1 academic/authoritative source",
+      "check_type": "count",
+      "condition": "sources.cited >= 3 AND sources.authoritative >= 1",
+      "severity": "high",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "fetch_from_knowledge_base",
+        "fallback": "flag_limitation",
+        "max_attempts": 2
+      },
+      "validation": {
+        "method": "check_citation_count",
+        "parameters": {
+          "min_sources": 3,
+          "min_authoritative": 1,
+          "authoritative_tiers": [1, 2]
+        }
+      }
+    },
+    "U2": {
+      "name": "Disclosure Placement",
+      "description": "Disclosure/limitations must appear BEFORE the recommendation",
+      "check_type": "position",
+      "condition": "disclosure.position < recommendation.position",
+      "severity": "critical",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "prepend_disclosure",
+        "fallback": "block_output",
+        "max_attempts": 1
+      },
+      "validation": {
+        "method": "check_section_order",
+        "parameters": {
+          "required_before": ["Disclosure", "Limitations"],
+          "blocked_after": ["Recommendation", "Conclusion"]
+        }
+      }
+    },
+    "U3": {
+      "name": "Evidence Hierarchy",
+      "description": "Each source must state its evidence tier (Tier 1-4)",
+      "check_type": "completeness",
+      "condition": "ALL sources.tier IN [1,2,3,4]",
+      "severity": "medium",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "annotate_source_tiers",
+        "fallback": "flag_unclassified",
+        "max_attempts": 1
+      },
+      "validation": {
+        "method": "check_tier_labels",
+        "parameters": {
+          "valid_tiers": [1, 2, 3, 4],
+          "tier_definitions": {
+            "1": "Peer-reviewed academic journals",
+            "2": "Professional standards & authoritative docs",
+            "3": "Industry reports & news",
+            "4": "General web sources"
+          }
+        }
+      }
+    },
+    "U4": {
+      "name": "Language Consistency",
+      "description": "Output language must match user preference",
+      "check_type": "consistency",
+      "condition": "output.language == user.preference",
+      "severity": "medium",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "translate_output",
+        "fallback": "add_language_notice",
+        "max_attempts": 1
+      },
+      "validation": {
+        "method": "check_language_match",
+        "parameters": {
+          "supported_languages": ["en", "vi"],
+          "default_language": "en"
+        }
+      }
+    },
+    "U5": {
+      "name": "Template Compliance",
+      "description": "Output must use the declared template with all mandatory sections",
+      "check_type": "structure",
+      "condition": "ALL required_sections IN output.sections",
+      "severity": "high",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "reformat_to_template",
+        "fallback": "flag_missing_sections",
+        "max_attempts": 1
+      },
+      "validation": {
+        "method": "check_template_sections",
+        "parameters": {
+          "required_sections": [
+            "Executive Summary",
+            "Inputs & Scope",
+            "Evidence Collected",
+            "Analysis / Scorecard",
+            "Academic & Research Evidence",
+            "Disclosure / Limitations",
+            "Recommendation / Conclusion"
+          ],
+          "optional_sections": ["Post-Execution Gate Checklist"]
+        }
+      }
+    },
+    "U6": {
+      "name": "Claim Traceability",
+      "description": "Every claim must be traceable to at least 1 cited source or flagged as judgment",
+      "check_type": "traceability",
+      "condition": "ALL claims traced OR flagged",
+      "severity": "medium",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "flag_unsupported_claims",
+        "fallback": "mark_as_judgment",
+        "max_attempts": 1
+      },
+      "validation": {
+        "method": "check_claim_sources",
+        "parameters": {
+          "claim_keywords": ["states", "shows", "indicates", "demonstrates", "suggests"],
+          "judgment_flag": "[analyst judgment]"
+        }
+      }
+    }
+  },
+  "domain_gates": {
+    "G0": {
+      "name": "Requirements Confirmed",
+      "description": "At least one object of analysis confirmed before proceeding",
+      "check_type": "existence",
+      "condition": "requirements.object EXISTS",
+      "severity": "critical",
+      "auto_fix": {
+        "enabled": false,
+        "strategy": "request_clarification",
+        "max_attempts": 2
+      },
+      "validation": {
+        "method": "check_object_confirmed",
+        "parameters": {
+          "min_objects": 1
+        }
+      }
+    },
+    "G1": {
+      "name": "Valuation Method Completeness",
+      "description": "Valuation must use both comparables AND intrinsic (rarity/drop-rate) methods",
+      "check_type": "completeness",
+      "condition": "valuation.comparables EXISTS AND valuation.intrinsic EXISTS",
+      "severity": "high",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "add_missing_valuation_method",
+        "fallback": "flag_incomplete_valuation",
+        "max_attempts": 2
+      },
+      "validation": {
+        "method": "check_valuation_methods",
+        "parameters": {
+          "required_methods": ["comparables", "intrinsic"],
+          "intrinsic_factors": ["rarity", "drop_rate", "float", "wear"]
+        }
+      }
+    },
+    "G2": {
+      "name": "Liquidity & Fee Accounting",
+      "description": "Liquidity assessment and cross-market fees must be accounted for",
+      "check_type": "completeness",
+      "condition": "liquidity.assessed EXISTS AND cross_market.fees_accounted IS TRUE",
+      "severity": "high",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "add_liquidity_and_fees",
+        "fallback": "flag_missing_liquidity",
+        "max_attempts": 1
+      },
+      "validation": {
+        "method": "check_liquidity_accounting",
+        "parameters": {
+          "required_liquidity_metrics": ["volume", "spread", "market_depth"],
+          "fee_sources": ["steam", "buff", "bitskins"]
+        }
+      }
+    },
+    "G3": {
+      "name": "Manipulation Detection",
+      "description": "Manipulation flags (wash trading, pump & dump, artificial scarcity) must be present",
+      "check_type": "presence",
+      "condition": "manipulation_flags.count > 0 OR manipulation.none_detected IS TRUE",
+      "severity": "high",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "run_manipulation_analysis",
+        "fallback": "flag_analysis_incomplete",
+        "max_attempts": 2
+      },
+      "validation": {
+        "method": "check_manipulation_flags",
+        "parameters": {
+          "manipulation_types": [
+            "wash_trading",
+            "pump_and_dump",
+            "artificial_scarcity",
+            "price_fixing",
+            "volume_inflation"
+          ],
+          "detection_methods": ["volume_pattern", "price_velocity", "cross_market_divergence"]
+        }
+      }
+    },
+    "G4": {
+      "name": "Risk Scenarios",
+      "description": "Risk scenarios (best/base/worst case) must be present",
+      "check_type": "completeness",
+      "condition": "scenarios.best EXISTS AND scenarios.base EXISTS AND scenarios.worst EXISTS",
+      "severity": "high",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "generate_risk_scenarios",
+        "fallback": "flag_missing_scenarios",
+        "max_attempts": 1
+      },
+      "validation": {
+        "method": "check_risk_scenarios",
+        "parameters": {
+          "required_scenarios": ["best", "base", "worst"],
+          "scenario_factors": ["price", "liquidity", "demand", "supply"]
+        }
+      }
+    },
+    "G5": {
+      "name": "Verdict Category",
+      "description": "Verdict must be one of the declared categories",
+      "check_type": "enum",
+      "condition": "verdict IN [Fair-Value Estimate, Speculative (high risk), Illiquid, Unverifiable, Inconclusive]",
+      "severity": "critical",
+      "auto_fix": {
+        "enabled": true,
+        "strategy": "map_to_verdict_category",
+        "fallback": "default_to_inconclusive",
+        "max_attempts": 1
+      },
+      "validation": {
+        "method": "check_verdict_enum",
+        "parameters": {
+          "valid_verdicts": [
+            "Fair-Value Estimate",
+            "Speculative (high risk)",
+            "Illiquid",
+            "Unverifiable",
+            "Inconclusive"
+          ]
+        }
+      }
+    }
+  },
+  "gate_execution_order": ["U1", "U2", "U3", "U4", "U5", "U6", "G0", "G1", "G2", "G3", "G4", "G5"],
+  "enforcement_policy": {
+    "on_failure": "apply_auto_fix_then_continue",
+    "max_retries_per_gate": 2,
+    "limitation_notice_after_retries": true,
+    "block_output_on_critical_failure": true
+  },
+  "metadata": {
+    "total_gates": 12,
+    "universal_gates": 6,
+    "domain_gates": 6,
+    "auto_fix_enabled": 11,
+    "critical_severity": 2
+  }
+}

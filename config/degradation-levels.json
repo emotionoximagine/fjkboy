@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Degradation Levels Configuration",
+  "description": "Definitions for graceful degradation protocol across data availability levels",
+  "version": "1.0.0",
+  "last_updated": "2026-07-20",
+  "degradation_levels": {
+    "0": {
+      "name": "Full Analysis",
+      "description": "All primary sources reachable and current",
+      "condition": "ALL primary_sources.available AND ALL data_points.fresh",
+      "behavior": {
+        "output_mode": "full_evidenced_analysis",
+        "limitation_banner": false,
+        "source_substitution": "none",
+        "data_completeness": "100%"
+      },
+      "supported_by": ["main-harness", "sub-evidence-collector", "sub-core-analysis", "sub-knowledge-updater", "sub-advisor"]
+    },
+    "1": {
+      "name": "Secondary Sources",
+      "description": "Some primary sources fail, fall back to secondary/aggregate sources",
+      "condition": "SOME primary_sources.unavailable AND secondary_sources.available",
+      "behavior": {
+        "output_mode": "full_evidenced_analysis",
+        "limitation_banner": true,
+        "source_substitution": "secondary",
+        "data_completeness": "75-99%"
+      },
+      "flagging": {
+        "substituted_sources": "inline_flag",
+        "flag_format": "[SUBSTITUTED: {source_type} → {alternative}]"
+      },
+      "supported_by": ["main-harness", "sub-evidence-collector", "sub-core-analysis"]
+    },
+    "2": {
+      "name": "Knowledge Base Only",
+      "description": "Most live sources fail, use SECOND-KNOWLEDGE-BRAIN.md cached data",
+      "condition": "MOST primary_sources.unavailable AND knowledge_base.available",
+      "behavior": {
+        "output_mode": "historical_context_analysis",
+        "limitation_banner": true,
+        "source_substitution": "knowledge_base",
+        "data_completeness": "50-74%"
+      },
+      "flagging": {
+        "context_notice": "historical context as of {date}",
+        "stale_warning": "[STALE DATA: Last updated {date}]"
+      },
+      "supported_by": ["main-harness", "sub-evidence-collector", "sub-knowledge-updater"]
+    },
+    "3": {
+      "name": "Missing Data Flagged",
+      "description": "Required input variables missing or stale",
+      "condition": "required_variables.missing OR data_points.stale_beyond_threshold",
+      "behavior": {
+        "output_mode": "partial_analysis",
+        "limitation_banner": true,
+        "source_substitution": "proceed_with_available",
+        "data_completeness": "25-49%"
+      },
+      "flagging": {
+        "missing_fields": "[DATA UNAVAILABLE: {field_name}]",
+        "proceed_policy": "do_not_fabricate"
+      },
+      "supported_by": ["main-harness", "sub-core-analysis"]
+    },
+    "4": {
+      "name": "Unavailable Notice",
+      "description": "All sources AND knowledge base fail",
+      "condition": "ALL sources.unavailable AND knowledge_base.unavailable",
+      "behavior": {
+        "output_mode": "unavailable_notice_only",
+        "limitation_banner": true,
+        "source_substitution": "none",
+        "data_completeness": "0%"
+      },
+      "notice": {
+        "template": "DATA UNAVAILABLE: Unable to retrieve required data from any source. Knowledge base is also inaccessible. Please check network connectivity and try again later.",
+        "actionable": false,
+        "escalation_required": true
+      },
+      "supported_by": ["main-harness"]
+    }
+  },
+  "error_recovery_matrix": [
+    {
+      "error_type": "source_timeout",
+      "detection": "no response within 30 seconds",
+      "recovery": "retry alternate source",
+      "retry_limit": 3,
+      "degradation_trigger": 1,
+      "fallback_action": "mark_source_degraded"
+    },
+    {
+      "error_type": "invalid_input",
+      "detection": "out-of-range value OR schema validation failure",
+      "recovery": "request user clarification",
+      "retry_limit": 2,
+      "degradation_trigger": 3,
+      "fallback_action": "proceed_with_defaults_and_flag"
+    },
+    {
+      "error_type": "missing_input",
+      "detection": "required field absent from input",
+      "recovery": "proceed with available variables",
+      "retry_limit": 0,
+      "degradation_trigger": 3,
+      "fallback_action": "flag_missing_field_and_continue"
+    },
+    {
+      "error_type": "stale_reading",
+      "detection": "timestamp older than domain threshold",
+      "recovery": "flag stale data, request refresh",
+      "retry_limit": 1,
+      "degradation_trigger": 2,
+      "fallback_action": "use_historical_and_flag"
+    },
+    {
+      "error_type": "knowledge_base_miss",
+      "detection": "no matches in SECOND-KNOWLEDGE-BRAIN.md",
+      "recovery": "WebSearch gap-fill AND queue for crawl",
+      "retry_limit": 2,
+      "degradation_trigger": 2,
+      "fallback_action": "flag_knowledge_gap"
+    },
+    {
+      "error_type": "conflicting_actions",
+      "detection": "mutually exclusive actions required",
+      "recovery": "apply stated precedence rules",
+      "retry_limit": 0,
+      "degradation_trigger": 0,
+      "fallback_action": "document_conflict_resolution"
+    },
+    {
+      "error_type": "envelope_unavailable",
+      "detection": "no setpoint for object/stage combination",
+      "recovery": "use genus/category fallback",
+      "retry_limit": 1,
+      "degradation_trigger": 3,
+      "fallback_action": "flag_fallback_used"
+    },
+    {
+      "error_type": "object_class_ambiguous",
+      "detection": "classification unclear from input",
+      "recovery": "request user confirmation",
+      "retry_limit": 2,
+      "degradation_trigger": 3,
+      "fallback_action": "document_assumption_used"
+    }
+  ],
+  "limitation_banner_template": """
+---
+⚠️ LIMITATION NOTICE
+This output was generated with reduced data availability (Level {level}: {level_name}).
+Cross-check with current data before acting on it.
+Substituted/missing sources are flagged inline.
+Data completeness: {completeness}
+---
+""",
+  "metadata": {
+    "total_levels": 5,
+    "error_types_defined": 8,
+    "auto_escalation_enabled": true
+  }
+}

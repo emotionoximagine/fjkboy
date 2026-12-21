@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Skill Registry Configuration",
+  "description": "Central registry for all skills in the virtual-item-market-valuation harness",
+  "version": "1.0.0",
+  "last_updated": "2026-07-20",
+  "skills": [
+    {
+      "skill_id": "main-harness",
+      "name": "virtual-item-market-valuation",
+      "description": "Main orchestrator for 6-step virtual item market analysis harness. Coordinates sub-skills, enforces quality gates, and manages graceful degradation.",
+      "file": "skills/main.md",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string", "minLength": 1},
+          "language": {"type": "string", "enum": ["en", "vi", "auto"]},
+          "analysis_type": {"type": "string", "enum": ["valuation", "risk", "research", "combined"]}
+        },
+        "required": ["query"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "verdict": {"type": "string"},
+          "report": {"type": "string"},
+          "metrics": {"type": "object"},
+          "gates_passed": {"type": "array", "items": {"type": "string"}}
+        }
+      },
+      "tools_required": ["Skill"],
+      "quality_gates": ["U1", "U2", "U3", "U4", "U5", "U6", "G1", "G2", "G3", "G4"],
+      "degradation_support": [0, 1, 2, 3, 4],
+      "is_entry_point": true
+    },
+    {
+      "skill_id": "sub-gather-requirements",
+      "name": "gather-requirements",
+      "description": "Intake specialist for virtual item market analysis. Clarifies object of analysis, constraints, timeframe, available inputs, target audience, and language before data fetching.",
+      "file": "skills/sub-gather-requirements.md",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "raw_message": {"type": "string"},
+          "provided_materials": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["raw_message"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "object": {"type": "string"},
+          "scope": {"type": "string"},
+          "timeframe": {"type": "string"},
+          "available_inputs": {"type": "array"},
+          "target_audience": {"type": "string"},
+          "language": {"type": "string"},
+          "analysis_type": {"type": "string"}
+        },
+        "required": ["object", "language"]
+      },
+      "tools_required": [],
+      "quality_gates": ["G0"],
+      "degradation_support": [0],
+      "execution_order": 1
+    },
+    {
+      "skill_id": "sub-evidence-collector",
+      "name": "evidence-collector",
+      "description": "Data librarian for virtual item markets. Fetches authoritative real-time and reference data: current status/parameters, authoritative documents/standards, and recent developments.",
+      "file": "skills/sub-evidence-collector.md",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "requirements": {"$ref": "#/skills/0/output_schema"},
+          "sources": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["requirements"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "current_data": {"type": "array"},
+          "authoritative_docs": {"type": "array"},
+          "recent_news": {"type": "array"},
+          "reference_benchmarks": {"type": "array"},
+          "sources_used": {"type": "array"}
+        }
+      },
+      "tools_required": ["WebSearch", "WebFetch", "Read"],
+      "quality_gates": ["G1"],
+      "degradation_support": [0, 1, 2, 4],
+      "execution_order": 2
+    },
+    {
+      "skill_id": "sub-core-analysis",
+      "name": "core-analysis",
+      "description": "Valuation analyst for virtual items (Steam market, CS:GO skins). Applies market-microstructure and valuation methods with risk and manipulation detection.",
+      "file": "skills/sub-core-analysis.md",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "item_identity": {"type": "string"},
+          "price_data": {"type": "object"},
+          "market_data": {"type": "object"},
+          "language": {"type": "string"}
+        },
+        "required": ["item_identity"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "valuation": {"type": "object"},
+          "liquidity_assessment": {"type": "string"},
+          "manipulation_flags": {"type": "array"},
+          "arbitrage_opportunities": {"type": "array"},
+          "risk_scenarios": {"type": "object"}
+        }
+      },
+      "tools_required": ["Read", "WebFetch", "Bash"],
+      "quality_gates": ["G2", "G3", "G4"],
+      "degradation_support": [0, 1, 2, 3],
+      "execution_order": 3
+    },
+    {
+      "skill_id": "sub-knowledge-updater",
+      "name": "knowledge-updater",
+      "description": "Research librarian for virtual item market economics. Queries SECOND-KNOWLEDGE-BRAIN.md for authoritative academic evidence with tier labels and gap flags.",
+      "file": "skills/sub-knowledge-updater.md",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "topic_keywords": {"type": "array", "items": {"type": "string"}},
+          "tier_min": {"type": "integer", "minimum": 1, "maximum": 4}
+        },
+        "required": ["topic_keywords"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "citations": {"type": "array"},
+          "coverage_rating": {"type": "number"},
+          "gaps_flagged": {"type": "array"}
+        }
+      },
+      "tools_required": ["Read", "WebSearch"],
+      "quality_gates": ["U1"],
+      "degradation_support": [0, 1, 2],
+      "execution_order": 4
+    },
+    {
+      "skill_id": "sub-advisor",
+      "name": "advisor",
+      "description": "Senior advisor synthesizing all analysis into risk-disclosed conclusion. Generates verdict category, scenarios, key risks, evidence chain, and remediation.",
+      "file": "skills/sub-advisor.md",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "core_analysis": {"type": "object"},
+          "evidence_bundle": {"type": "object"},
+          "knowledge_evidence": {"type": "object"}
+        },
+        "required": ["core_analysis"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "verdict": {"type": "string", "enum": ["Fair-Value Estimate", "Speculative (high risk)", "Illiquid", "Unverifiable", "Inconclusive"]},
+          "scenarios": {"type": "object"},
+          "key_risks": {"type": "array"},
+          "evidence_chain": {"type": "array"},
+          "remediation": {"type": "string"},
+          "disclosure": {"type": "string"}
+        }
+      },
+      "tools_required": ["Skill"],
+      "quality_gates": ["U2", "G5"],
+      "degradation_support": [0, 1],
+      "execution_order": 5
+    }
+  ],
+  "routing_rules": [
+    {
+      "rule_id": "language-detection",
+      "condition": "input.language == 'auto'",
+      "action": "detect_language_from_query",
+      "priority": 1
+    },
+    {
+      "rule_id": "market-type-classification",
+      "condition": "query contains 'steam' OR 'csgo' OR 'cs2'",
+      "action": "route_to_steam_market_analysis",
+      "priority": 2
+    },
+    {
+      "rule_id": "analysis-type-router",
+      "condition": "input.analysis_type",
+      "action": "set_execution_context",
+      "priority": 3
+    },
+    {
+      "rule_id": "fallback-router",
+      "condition": "true",
+      "action": "default_combined_analysis",
+      "priority": 99
+    }
+  ],
+  "metadata": {
+    "total_skills": 6,
+    "entry_points": ["main-harness"],
+    "latest_version": "1.0.0",
+    "schema_version": "2020-12"
+  }
+}

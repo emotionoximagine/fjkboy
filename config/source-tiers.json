@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence Tier Classification",
+  "description": "Authoritative classification system for evidence sources used in market analysis",
+  "version": "1.0.0",
+  "last_updated": "2026-07-20",
+  "tier_definitions": {
+    "1": {
+      "name": "Peer-Reviewed Academic Research",
+      "description": "Highest authority: peer-reviewed journals, academic conferences with formal review",
+      "weight": 1.0,
+      "examples": [
+        "Journal of Virtual Worlds Research",
+        "Computers in Human Behavior (Elsevier)",
+        "Journal of Economic Behavior & Organization (Elsevier)",
+        "Entertainment Computing (Elsevier)",
+        "ArXiv papers with subsequent peer review"
+      ],
+      "citation_format": "[Tier 1: Author(s), Year, Venue]",
+      "validation_criteria": {
+        "has_doi": true,
+        "peer_reviewed": true,
+        "formal_publication": true
+      }
+    },
+    "2": {
+      "name": "Professional Standards & Authoritative Documentation",
+      "description": "Industry standards, official documentation, regulatory bodies, recognized authorities",
+      "weight": 0.9,
+      "examples": [
+        "Steam Community Market official documentation",
+        "Valve/Steam official APIs",
+        "CS:GO/CS2 official game mechanics documentation",
+        "Frontiers in Blockchain (open access peer-reviewed)",
+        "Information, Communication & Society (Taylor & Francis)"
+      ],
+      "citation_format": "[Tier 2: Source, Document/Standard]",
+      "validation_criteria": {
+        "official_source": true,
+        "authoritative_domain": true,
+        "maintained_updated": true
+      }
+    },
+    "3": {
+      "name": "Industry Reports & Market News",
+      "description": "Professional industry analysis, market reports, established news outlets",
+      "weight": 0.7,
+      "examples": [
+        "Buff market data reports",
+        "Bitskins analytics",
+        "Skinport market trends",
+        "Industry conference presentations",
+        "Professional gaming market analysis"
+      ],
+      "citation_format": "[Tier 3: Source, Date]",
+      "validation_criteria": {
+        "established_outlet": true,
+        "professional_standard": true,
+        "date_specified": true
+      }
+    },
+    "4": {
+      "name": "General Web Sources & Community Data",
+      "description": "General web sources, community forums, blogs, unofficial data",
+      "weight": 0.5,
+      "examples": [
+        "Reddit community discussions",
+        "YouTube analysis videos",
+        "Steam community discussions",
+        "Unofficial market tracking sites",
+        "Blog posts and opinion pieces"
+      ],
+      "citation_format": "[Tier 4: Source, URL, Date Accessed]",
+      "validation_criteria": {
+        "url_accessible": true,
+        "date_accessed_recorded": true,
+        "community_consensus_threshold": 0.6
+      }
+    }
+  },
+  "source_classification": {
+    "academic_databases": {
+      "arxiv": {
+        "default_tier": 1,
+        "upgrade_condition": "peer_review_confirmed",
+        "downgrade_condition": "no_peer_review"
+      },
+      "semantic_scholar": {
+        "default_tier": 1,
+        "tier_assignment_logic": "IF venue.is_peer_reviewed THEN 1 ELSE IF venue.is_reputable THEN 2 ELSE 3"
+      }
+    },
+    "market_data_sources": {
+      "steam_community_market": {
+        "default_tier": 2,
+        "official_source": true
+      },
+      "steam_api": {
+        "default_tier": 2,
+        "official_documentation": true
+      },
+      "buff163": {
+        "default_tier": 3,
+        "professional_market": true
+      },
+      "bitskins": {
+        "default_tier": 3,
+        "established_platform": true
+      },
+      "skinport": {
+        "default_tier": 3,
+        "professional_market": true
+      }
+    },
+    "news_feeds": {
+      "jvwr_feed": {
+        "default_tier": 2,
+        "academic_journal": true
+      },
+      "sciencedirect_feed": {
+        "default_tier": 1,
+        "peer_reviewed": true
+      },
+      "springer_feed": {
+        "default_tier": 2,
+        "academic_publisher": true
+      }
+    }
+  },
+  "tier_hierarchy_rules": {
+    "citation_order": "DESCENDING by tier (Tier 1 sources cited first)",
+    "minimum_requirements": {
+      "academic_analysis": "at least 1 Tier 1 source",
+      "professional_report": "at least 2 Tier 2 sources",
+      "market_assessment": "at least 1 Tier 2 AND 2 Tier 3 sources"
+    },
+    "weight_aggregation": {
+      "method": "weighted_average",
+      "tier_weights": {
+        "1": 1.0,
+        "2": 0.9,
+        "3": 0.7,
+        "4": 0.5
+      }
+    },
+    "elevation_criteria": {
+      "from_4_to_3": "community_consensus > 80% AND multiple_corroborating_sources",
+      "from_3_to_2": "source_has_official_documentation OR recognized_industry_authority",
+      "from_2_to_1": "peer_review_confirmed OR published_in_academic_venue"
+    }
+  },
+  "citation_templates": {
+    "academic_paper": "{authors}. ({year}). {title}. {venue}. {doi}. [Tier {tier}]",
+    "market_data": "{source}. ({date}). {item_name} market data. Retrieved from {url}. [Tier {tier}]",
+    "news_report": "{publication}. ({date}, {author}). {title}. [Tier {tier}]",
+    "documentation": "{organization}. ({version}). {document_name}. Retrieved {access_date}. [Tier {tier}]",
+    "community_source": "{platform} user {username}. ({date}). {title}. URL: {url} (accessed {access_date}). [Tier {tier}]"
+  },
+  "metadata": {
+    "total_tiers": 4,
+    "tier_1_weight": 1.0,
+    "minimum_tier_for_academic_claim": 1,
+    "minimum_tier_for_professional_claim": 2
+  }
+}
